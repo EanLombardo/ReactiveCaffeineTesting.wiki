@@ -2,27 +2,32 @@ TestSubscriber is a subscriber that makes it easy to test Observables. Subscribe
 
 ## Example
     @Test
-    public void someTest(){
+    public void someTest() throws Exception{
         final TestSubscriber<String> testSubscriber = new TestSubscriber<>();
 
         new ObservableBuilder<String>()
-                .emit("Glork")
-                .emit("flork")
-                .emit("fork")
-                .emit("spoon")
-                .error(new Exception("There is no spoon"))
-        .subscribe(testSubscriber);
-        
+                    .emit("Glork")
+                    .emit("flork")
+                    .emit("fork")
+                    .emit("spoon")
+                    .sleep(1000)
+                    .error(new Exception("There is no spoon"))
+                .subscribeOn(Schedulers.io())
+                .observeOn(Schedulers.computation())
+                .subscribe(testSubscriber);
+
+        testSubscriber.awaitEvent(isErrorThat(hasMessageThat(containsString("no spoon"))));
+
         testSubscriber.assertDoesNotHaveEvent(isError(IOException.class));
         testSubscriber.assertHasEvent(isValue("spoon"));
         testSubscriber.assertWellBehaved();
 
         testSubscriber.beginAssertionChain()
-                      .assertNextEvent(isValue("Glork"))
-                      .assertNextEvent(isValueThat(containsString("ork")))
-                      .assertNextEvent(isValueThat(endsWith("k")))
-                      .assertNextEvent(isValue("spoon"))
-                      .assertNextEvent(isErrorThat(hasMessageThat(containsString("no spoon"))));
+                .assertNextEvent(isValue("Glork"))
+                .assertNextEvent(isValueThat(containsString("ork")))
+                .assertNextEvent(isValueThat(endsWith("k")))
+                .assertNextEvent(isValue("spoon"))
+                .assertNextEvent(isErrorThat(hasMessageThat(containsString("no spoon"))));
     }
 
 ## Basic Assertions
